@@ -9,7 +9,7 @@ class DeleteUser(DeleteUserPort):
 
     async def execute(self, user_id: int) -> None:
         async with self._uow as uow:
-            deleted = await uow.users.delete(user_id)
+            deleted = await uow.users.soft_delete(user_id)
             if not deleted:
                 raise UserNotFoundError
             await uow.commit()

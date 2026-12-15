@@ -79,4 +79,9 @@ async def get_me(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="User not found"
         )
-    return UserResponse(user_id=user.id, name=user.name, email=user.email)
+    return UserResponse(
+        user_id=user.id,
+        name=user.name,
+        email=user.email,
+        status=user.status,
+    )

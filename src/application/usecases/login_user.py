@@ -6,7 +6,7 @@ import jwt
 from src.application.exceptions import InvalidCredentialsError
 from src.application.ports.uow import UnitOfWork
 from src.application.ports.usecases import LoginUserPort
-from src.domain.entities import TokenPair
+from src.domain.entities import TokenPair, UserStatus
 from src.domain.jwt import AccessTokenPayload, RefreshTokenPayload
 
 
@@ -28,7 +28,7 @@ class LoginUser(LoginUserPort):
     async def execute(self, email: str, password: str) -> TokenPair:
         async with self._uow:
             user = await self._uow.users.get_by_email(email)
-            if user is None:
+            if user is None or user.status != UserStatus.ACTIVE:
                 raise InvalidCredentialsError
 
             if not bcrypt.checkpw(password.encode(), user.password.encode()):

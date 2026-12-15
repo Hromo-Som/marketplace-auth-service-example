@@ -3,6 +3,7 @@ import jwt
 import pytest
 
 from src.application.exceptions import InvalidCredentialsError
+from src.application.usecases.delete_user import DeleteUser
 from src.application.usecases.login_user import LoginUser
 from tests.conftest import FakeUnitOfWork
 
@@ -61,3 +62,14 @@ async def test_login_wrong_password_raises(fake_uow: FakeUnitOfWork) -> None:
 
     with pytest.raises(InvalidCredentialsError):
         await usecase.execute(email="alice@test.com", password="wrongpass")
+
+
+@pytest.mark.asyncio
+async def test_login_deleted_user_raises(fake_uow: FakeUnitOfWork) -> None:
+    await _create_user(fake_uow, "alice@test.com", "securepass")
+    await DeleteUser(fake_uow).execute(1)
+
+    with pytest.raises(InvalidCredentialsError):
+        await _make_usecase(fake_uow).execute(
+            email="alice@test.com", password="securepass"
+        )

@@ -5,6 +5,7 @@ import jwt
 import pytest
 
 from src.application.exceptions import InvalidRefreshTokenError
+from src.application.usecases.delete_user import DeleteUser
 from src.application.usecases.refresh_token import RefreshToken
 from tests.conftest import FakeUnitOfWork
 
@@ -104,7 +105,7 @@ async def test_refresh_with_expired_token_raises(fake_uow: FakeUnitOfWork) -> No
 async def test_refresh_with_deleted_user_raises(fake_uow: FakeUnitOfWork) -> None:
     user_id = await _create_user(fake_uow, "alice@test.com")
     token = _make_refresh_token(user_id)
-    await fake_uow.users.delete(user_id)
+    await DeleteUser(fake_uow).execute(user_id)
     usecase = _make_usecase(fake_uow)
 
     with pytest.raises(InvalidRefreshTokenError):

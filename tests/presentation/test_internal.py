@@ -14,6 +14,7 @@ async def test_get_user_success(client: AsyncClient) -> None:
     assert data["user_id"] == 1
     assert data["name"] == "Alice"
     assert data["email"] == "alice@test.com"
+    assert data["status"] == "active"
 
 
 async def test_get_user_not_found(client: AsyncClient) -> None:
@@ -33,7 +34,11 @@ async def test_delete_user_success(client: AsyncClient) -> None:
     assert resp.status_code == 204
 
     resp = await client.get("/internal/users/1")
-    assert resp.status_code == 404
+    assert resp.status_code == 200
+    assert resp.json()["status"] == "deleted"
+
+    resp = await client.delete("/internal/users/1")
+    assert resp.status_code == 204
 
 
 async def test_delete_user_not_found(client: AsyncClient) -> None:

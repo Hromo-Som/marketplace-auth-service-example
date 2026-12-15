@@ -5,6 +5,7 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from src.application.exceptions import UserNotFoundError
 from src.application.ports.uow import UnitOfWork
 from src.application.ports.usecases import (
     DeleteUserPort,
@@ -18,6 +19,7 @@ from src.application.usecases.get_user import GetUser
 from src.application.usecases.login_user import LoginUser
 from src.application.usecases.refresh_token import RefreshToken
 from src.application.usecases.register_user import RegisterUser
+from src.domain.entities import UserStatus
 from src.infrastructure.persistence.uow import SQLAlchemyUnitOfWork
 from src.settings import Settings
 
@@ -78,9 +80,10 @@ def get_delete_user(uow: "UowDep") -> DeleteUserPort:
 bearer_scheme = HTTPBearer()
 
 
-def get_current_user_id(
+async def get_current_user_id(
     credentials: Annotated[HTTPAuthorizationCredentials, Depends(bearer_scheme)],
     settings: "SettingsDep",
+    get_user: "GetUserDep",
 ) -> int:
     try:
         payload = jwt.decode(
@@ -98,7 +101,20 @@ def get_current_user_id(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid or expired token",
         )
-    return payload["user_id"]
+    user_id = payload["user_id"]
+    try:
+        user = await get_user.execute(user_id)
+    except UserNotFoundError:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or expired token",
+        )
+    if user.status != UserStatus.ACTIVE:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or expired token",
+        )
+    return user_id
 
 
 SettingsDep = Annotated[Settings, Depends(get_settings)]

@@ -1,11 +1,8 @@
-from typing import Any, cast
-
-from sqlalchemy import CursorResult, select
-from sqlalchemy import delete as sa_delete
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.application.ports.repositories import UserRepository
-from src.domain.entities import User
+from src.domain.entities import User, UserStatus
 from src.infrastructure.persistence.models import UserModel
 
 
@@ -34,12 +31,13 @@ class SQLAlchemyUserRepository(UserRepository):
             return None
         return _to_entity(model)
 
-    async def delete(self, user_id: int) -> bool:
-        result = await self._session.execute(
-            sa_delete(UserModel).where(UserModel.id == user_id)
-        )
-        cursor_result = cast("CursorResult[Any]", result)
-        return (cursor_result.rowcount or 0) > 0
+    async def soft_delete(self, user_id: int) -> bool:
+        user = await self._session.get(UserModel, user_id)
+        if user is None:
+            return False
+        user.status = UserStatus.DELETED.value
+        await self._session.flush()
+        return True
 
 
 def _to_entity(model: UserModel) -> User:
@@ -49,4 +47,5 @@ def _to_entity(model: UserModel) -> User:
         email=model.email,
         password=model.password,
         created_at=model.created_at,
+        status=UserStatus(model.status),
     )

@@ -1,5 +1,7 @@
 from pydantic import BaseModel, EmailStr, Field
 
+from src.domain.entities import UserStatus
+
 
 class RegisterRequest(BaseModel):
     name: str
@@ -30,3 +32,4 @@ class UserResponse(BaseModel):
     user_id: int
     name: str
     email: str
+    status: UserStatus

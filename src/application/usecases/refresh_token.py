@@ -5,7 +5,7 @@ import jwt
 from src.application.exceptions import InvalidRefreshTokenError
 from src.application.ports.uow import UnitOfWork
 from src.application.ports.usecases import RefreshTokenPort
-from src.domain.entities import TokenPair
+from src.domain.entities import TokenPair, UserStatus
 from src.domain.jwt import AccessTokenPayload, RefreshTokenPayload
 
 
@@ -41,7 +41,7 @@ class RefreshToken(RefreshTokenPort):
 
         async with self._uow:
             user = await self._uow.users.get_by_id(user_id)
-            if user is None:
+            if user is None or user.status != UserStatus.ACTIVE:
                 raise InvalidRefreshTokenError
 
         now = datetime.now(UTC)

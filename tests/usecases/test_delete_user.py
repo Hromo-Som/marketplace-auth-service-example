@@ -6,13 +6,15 @@ from tests.conftest import FakeUnitOfWork
 
 
 @pytest.mark.asyncio
-async def test_delete_user_removes_user(fake_uow: FakeUnitOfWork) -> None:
+async def test_delete_user_soft_deletes_user(fake_uow: FakeUnitOfWork) -> None:
     await fake_uow.users.create(name="Alice", email="alice@test.com", password="hash")
     usecase = DeleteUser(fake_uow)
 
     await usecase.execute(1)
 
-    assert await fake_uow.users.get_by_id(1) is None
+    user = await fake_uow.users.get_by_id(1)
+    assert user is not None
+    assert user.status.value == "deleted"
     assert fake_uow.committed
 
 

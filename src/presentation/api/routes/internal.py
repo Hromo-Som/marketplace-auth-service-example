@@ -16,7 +16,12 @@ async def get_user(user_id: int, usecase: GetUserDep) -> UserResponse:
             status_code=status.HTTP_404_NOT_FOUND,
             detail="User not found",
         )
-    return UserResponse(user_id=user.id, name=user.name, email=user.email)
+    return UserResponse(
+        user_id=user.id,
+        name=user.name,
+        email=user.email,
+        status=user.status,
+    )
 
 
 @router.delete("/users/{user_id}", status_code=status.HTTP_204_NO_CONTENT)

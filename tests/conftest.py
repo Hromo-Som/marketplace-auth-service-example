@@ -34,8 +34,12 @@ class FakeUserRepository(UserRepository):
                 return user
         return None
 
-    async def delete(self, user_id: int) -> bool:
-        return self._users.pop(user_id, None) is not None
+    async def soft_delete(self, user_id: int) -> bool:
+        user = self._users.get(user_id)
+        if user is None:
+            return False
+        user.soft_delete()
+        return True
 
 
 class FakeUnitOfWork(UnitOfWork):
